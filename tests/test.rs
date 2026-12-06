@@ -2491,6 +2491,14 @@ fn test_boxed_raw_value() {
 
 #[cfg(feature = "raw_value")]
 #[test]
+fn test_raw_value_key_is_a_plain_key_in_value() {
+    let token = "$serde_json::private::RawValue";
+    let value: Value = serde_json::from_str(&format!(r#"{{"{token}": "[1]"}}"#)).unwrap();
+    assert_eq!(value, json!({ token: "[1]" }));
+}
+
+#[cfg(feature = "raw_value")]
+#[test]
 fn test_raw_value_from_string_unchecked() {
     #[derive(Serialize)]
     struct Wrapper {

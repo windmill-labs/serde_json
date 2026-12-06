@@ -128,11 +128,8 @@ impl<'de> Deserialize<'de> for Value {
                         let number: NumberFromString = tri!(visitor.next_value());
                         Ok(Value::Number(number.value))
                     }
-                    #[cfg(feature = "raw_value")]
-                    Some(KeyClass::RawValue) => {
-                        let value = tri!(visitor.next_value_seed(crate::raw::BoxedFromString));
-                        crate::from_str(value.get()).map_err(de::Error::custom)
-                    }
+                    // The `raw_value` key is read as an ordinary key, so a `Value` holds the
+                    // same document a JSON store (Postgres jsonb) keeps for that text.
                     Some(KeyClass::Map(first_key)) => {
                         let mut values = Map::new();
 
@@ -1332,8 +1329,6 @@ enum KeyClass {
     Map(String),
     #[cfg(feature = "arbitrary_precision")]
     Number,
-    #[cfg(feature = "raw_value")]
-    RawValue,
 }
 
 impl<'de> DeserializeSeed<'de> for KeyClassifier {
@@ -1361,8 +1356,6 @@ impl<'de> Visitor<'de> for KeyClassifier {
         match s {
             #[cfg(feature = "arbitrary_precision")]
             crate::number::TOKEN => Ok(KeyClass::Number),
-            #[cfg(feature = "raw_value")]
-            crate::raw::TOKEN => Ok(KeyClass::RawValue),
             _ => Ok(KeyClass::Map(s.to_owned())),
         }
     }
@@ -1375,8 +1368,6 @@ impl<'de> Visitor<'de> for KeyClassifier {
         match s.as_str() {
             #[cfg(feature = "arbitrary_precision")]
             crate::number::TOKEN => Ok(KeyClass::Number),
-            #[cfg(feature = "raw_value")]
-            crate::raw::TOKEN => Ok(KeyClass::RawValue),
             _ => Ok(KeyClass::Map(s)),
         }
     }
